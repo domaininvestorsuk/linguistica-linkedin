@@ -1,0 +1,3 @@
+#lingua-dock { pointer-events: none; }
+#lingua-dock button, #lingua-dock select { pointer-events: auto; }
+.lingua-t { text-decoration: underline dotted; text-underline-offset: 0.2em; }
