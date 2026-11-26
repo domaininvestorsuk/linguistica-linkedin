@@ -24,7 +24,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg) return;
   const target = String(msg.target || "en").slice(0, 8);
   if (msg.type === "translateMany") {
-    const texts = (Array.isArray(msg.texts) ? msg.texts : []).slice(0, 60);
+    const texts = (Array.isArray(msg.texts) ? msg.texts : []).slice(0, 40);
     Promise.all(
       texts.map((text) =>
         translateOne(text, target).catch(() => ""),
