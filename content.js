@@ -46,7 +46,52 @@
     return (el.innerText || el.textContent || "").trim();
   }
 
-  const SKIP_TEXT = /^(like|comment|repost|send|follow|connect|message|apply|pending|home|my network|jobs|messaging|notifications|me|reply|share|more|see more|show more|see all)$/i;
+  const SKIP_TEXT = /^(like|comment|repost|send|follow|connect|message|apply|pending|home|my network|jobs|messaging|notifications|me|reply|share|more|see more|show more|see all|show all)$/i;
+  const SECTION_IDS = [
+    "about",
+    "experience",
+    "education",
+    "skills",
+    "interests",
+    "languages",
+    "licenses_and_certifications",
+    "volunteering_experience",
+    "projects",
+    "honors_and_awards",
+    "publications",
+    "courses",
+  ];
+
+  function needsTranslation(text) {
+    if (/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0600-\u06ff\u0400-\u04ff\u0900-\u097f]/.test(text)) return true;
+    if (targetLang === "en" && /^[\x00-\x7F\s·•,.\-\u2013\u2014/()&+]+$/.test(text)) return false;
+    return true;
+  }
+
+  function profileRoots() {
+    const roots = [];
+    for (const id of SECTION_IDS) {
+      const anchor = document.getElementById(id);
+      const section = anchor?.closest("section") || anchor?.parentElement;
+      if (section) roots.push(section);
+    }
+    document.querySelectorAll("section.artdeco-card, section.pv-profile-card").forEach((section) => {
+      if (!roots.includes(section)) roots.push(section);
+    });
+    return roots;
+  }
+
+  function expandSections() {
+    profileRoots().forEach((root) => {
+      root.querySelectorAll("button.inline-show-more-text__button").forEach((button) => {
+        try {
+          button.click();
+        } catch {
+          /* ignore */
+        }
+      });
+    });
+  }
 
   function collect() {
     const scope =
@@ -59,6 +104,11 @@
       "h3",
       "p",
       "span.break-words",
+      "span[aria-hidden='true']",
+      ".inline-show-more-text",
+      "[data-view-name='profile-component-entity'] .t-bold",
+      "[data-view-name='profile-component-entity'] .t-normal",
+      "[class*='pvs-entity'] span[aria-hidden='true']",
       "[class*='update-components-text']",
       "[class*='update-components-actor__name']",
       "[class*='update-components-actor__description']",
@@ -75,18 +125,26 @@
       "[class*='comments-comment-item__main-content']",
       "[class*='text-heading']",
     ].join(",");
-    const all = [...scope.querySelectorAll(selector)].filter((el) => {
+    const profileFirst = [];
+    profileRoots().forEach((root) => {
+      root.querySelectorAll("span[aria-hidden='true'], .inline-show-more-text").forEach((el) => profileFirst.push(el));
+    });
+    const all = [...profileFirst, ...scope.querySelectorAll(selector)].filter((el) => {
       if (!(el instanceof HTMLElement)) return false;
-      if (el.closest("#lingua-dock, nav, header.global-nav, button, input, textarea, [contenteditable='true']")) return false;
+      if (el.closest("#lingua-dock, nav, header.global-nav, button, input, textarea, [contenteditable='true'], .visually-hidden")) return false;
+      if (el.querySelector("span[aria-hidden='true']")) return false;
       const raw = (originals.get(el) || textOf(el)).replace(/\s+/g, " ").trim();
       if (raw.length < 2 || raw.length > 1800) return false;
       if (SKIP_TEXT.test(raw)) return false;
+      if (!needsTranslation(raw)) return false;
       return true;
     });
-    const set = new Set(all);
-    return all
-      .filter((el) => ![...el.querySelectorAll(selector)].some((child) => set.has(child)))
-      .slice(0, 60);
+    const seen = new Set();
+    return all.filter((el) => {
+      if (seen.has(el)) return false;
+      seen.add(el);
+      return true;
+    }).slice(0, 180);
   }
 
   function translateMany(texts) {
@@ -104,18 +162,24 @@
 
   async function scan() {
     if (busy || !enabled || showOriginal) return;
+    expandSections();
+    await new Promise((resolve) => setTimeout(resolve, 350));
     const nodes = collect();
     if (!nodes.length) {
       setStatus("Nothing on this page to translate.");
       return;
     }
     busy = true;
-    setStatus("Translating page, posts, names, and jobs…");
+    setStatus("Translating profile, experience, education, and skills…");
     let done = 0;
     try {
       const raws = nodes.map((el) => originals.get(el) || textOf(el).replace(/\s+/g, " ").trim());
       nodes.forEach((el, i) => originals.set(el, raws[i]));
-      const outs = await translateMany(raws);
+      const outs = [];
+      for (let i = 0; i < raws.length; i += 40) {
+        const part = await translateMany(raws.slice(i, i + 40));
+        outs.push(...part);
+      }
       nodes.forEach((el, i) => {
         const out = outs[i];
         const raw = raws[i];
@@ -126,7 +190,7 @@
         el.innerText = out;
         done += 1;
       });
-      setStatus(done ? done + " bits of this page are in your language." : "Nothing new to translate.");
+      setStatus(done ? done + " lines are in your language, including experience." : "Nothing new to translate.");
     } finally {
       busy = false;
     }
@@ -195,6 +259,6 @@
     enabled = s.enabled;
     if (!enabled) return;
     bar();
-    setStatus("Translate posts, names, jobs, and headers.");
+    setStatus("Translate experience, education, and skills too.");
   });
 })();
