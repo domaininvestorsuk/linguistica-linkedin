@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Linguistica",
-  "version": "2.1.0",
-  "description": "Reads LinkedIn page text, posts, names, headers, and jobs in your language. No license key.",
+  "version": "2.2.0",
+  "description": "Reads LinkedIn page text, posts, names, headers, jobs, experience, education, and skills. No license key.",
   "permissions": ["storage"],
   "host_permissions": [
     "https://www.linkedin.com/*",
