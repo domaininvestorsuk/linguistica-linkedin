@@ -46,121 +46,12 @@
     return (el.innerText || el.textContent || "").trim();
   }
 
-  const SKIP_TEXT = /^(like|comment|repost|send|follow|connect|message|apply|pending|home|my network|jobs|messaging|notifications|me|reply|share|more|see more|show more|see all|show all)$/i;
-  const SECTION_IDS = [
-    "about",
-    "experience",
-    "education",
-    "skills",
-    "interests",
-    "languages",
-    "licenses_and_certifications",
-    "volunteering_experience",
-    "projects",
-    "honors_and_awards",
-    "publications",
-    "courses",
-  ];
-
-  function needsTranslation(text) {
-    if (/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0600-\u06ff\u0400-\u04ff\u0900-\u097f]/.test(text)) return true;
-    if (targetLang === "en" && /^[\x00-\x7F\s\u00b7\u2022,.\-\u2013\u2014/()&+]+$/.test(text)) return false;
-    return true;
-  }
-
-  const ACTION = /^(follow|following|connect|message|pending|apply|like|comment|repost|send|reply|share|save|more|see more|show more|show all|see all)$/i;
-
-  function cardFromHeading(heading) {
-    const section = heading.closest("section");
-    if (section) return section;
-    let el = heading.parentElement;
-    while (el && el.parentElement && el.parentElement !== document.body) {
-      const parent = el.parentElement;
-      if (parent.tagName === "MAIN" || parent.classList?.contains("scaffold-layout__main")) break;
-      if (parent.querySelectorAll("h2").length > 1) break;
-      el = parent;
-    }
-    return el;
+  function collect(scope) {
+    return globalThis.LinguaRead.collect(scope || document.body, targetLang);
   }
 
   function sectionCards() {
-    const cards = [];
-    const seen = new Set();
-    const add = (el) => {
-      if (!(el instanceof HTMLElement) || seen.has(el)) return;
-      if (el.closest("#lingua-dock, nav, header.global-nav")) return;
-      seen.add(el);
-      cards.push(el);
-    };
-    const top = document.querySelector("main h1, .scaffold-layout__main h1");
-    if (top) add(cardFromHeading(top));
-    for (const id of SECTION_IDS) {
-      const anchor = document.getElementById(id);
-      if (!anchor) continue;
-      add(anchor.closest("section") || cardFromHeading(anchor) || anchor.parentElement);
-    }
-    document.querySelectorAll("main section, .scaffold-layout__main section").forEach(add);
-    document.querySelectorAll("main h2, .scaffold-layout__main h2").forEach((heading) => {
-      add(cardFromHeading(heading));
-    });
-    return cards;
-  }
-
-  function inChromeControl(el) {
-    const button = el.closest("button");
-    if (!button || button.closest("#lingua-dock")) return Boolean(button);
-    const label = (button.innerText || button.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim();
-    return ACTION.test(label);
-  }
-
-  function collect(scope) {
-    const root = scope || document.querySelector("main") || document.body;
-    const selector = [
-      "h1",
-      "h2",
-      "h3",
-      "p",
-      "span.break-words",
-      "span[aria-hidden='true']",
-      "a",
-      ".inline-show-more-text",
-      "[data-view-name='profile-component-entity'] .t-bold",
-      "[data-view-name='profile-component-entity'] .t-normal",
-      "[class*='pvs-entity'] span[aria-hidden='true']",
-      "[class*='update-components-text']",
-      "[class*='update-components-actor__name']",
-      "[class*='update-components-actor__description']",
-      "[class*='entity-result__title-text']",
-      "[class*='entity-result__primary-subtitle']",
-      "[class*='entity-result__secondary-subtitle']",
-      "[class*='job-card-list__title']",
-      "[class*='job-card-container__primary-description']",
-      "[class*='job-card-container__metadata']",
-      "[class*='jobs-unified-top-card__job-title']",
-      "[class*='jobs-unified-top-card__company-name']",
-      "[class*='jobs-unified-top-card__subtitle']",
-      "[class*='msg-s-event-listitem__body']",
-      "[class*='comments-comment-item__main-content']",
-      "[class*='text-heading']",
-    ].join(",");
-    const all = [...root.querySelectorAll(selector)].filter((el) => {
-      if (!(el instanceof HTMLElement)) return false;
-      if (el.dataset.lingua === "1") return false;
-      if (el.closest("#lingua-dock, nav, header.global-nav, input, textarea, [contenteditable='true'], .visually-hidden")) return false;
-      if (inChromeControl(el)) return false;
-      if (el.querySelector("span[aria-hidden='true']")) return false;
-      const raw = (originals.get(el) || textOf(el)).replace(/\s+/g, " ").trim();
-      if (raw.length < 2 || raw.length > 1800) return false;
-      if (SKIP_TEXT.test(raw)) return false;
-      if (!needsTranslation(raw)) return false;
-      return true;
-    });
-    const seen = new Set();
-    return all.filter((el) => {
-      if (seen.has(el)) return false;
-      seen.add(el);
-      return true;
-    });
+    return globalThis.LinguaRead.cards(document);
   }
 
   function translateMany(texts) {
