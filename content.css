@@ -1,3 +1,92 @@
-#lingua-dock { pointer-events: none; }
-#lingua-dock button, #lingua-dock select { pointer-events: auto; }
-.lingua-t { text-decoration: underline dotted; text-underline-offset: 0.2em; }
+#lingua-dock {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  width: 280px;
+  max-width: calc(100vw - 24px);
+  font: 13px/1.35 system-ui, sans-serif;
+  pointer-events: none;
+}
+#lingua-panel {
+  display: none;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: min(360px, calc(100vh - 88px));
+  margin: 0 0 8px;
+  padding: 14px;
+  overflow: auto;
+  border-radius: 16px;
+  background: #0b1f33 !important;
+  color: #fffcf6 !important;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.32);
+}
+#lingua-dock button,
+#lingua-dock select {
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+#lingua-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+#lingua-close {
+  width: 28px;
+  height: 28px;
+  border: 0 !important;
+  border-radius: 8px;
+  background: #fffcf6 !important;
+  color: #0b1f33 !important;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+#lingua-dock select {
+  width: 100%;
+  height: 34px;
+  margin: 6px 0 8px;
+  border: 1px solid rgb(255 255 255 / 0.25) !important;
+  border-radius: 8px;
+  background: #16324c !important;
+  color: #fffcf6 !important;
+}
+#lingua-go,
+#lingua-orig {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin-top: 8px;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#lingua-go {
+  border: 0 !important;
+  background: #fffcf6 !important;
+  color: #0b1f33 !important;
+}
+#lingua-orig {
+  border: 1px solid rgb(255 255 255 / 0.45) !important;
+  background: transparent !important;
+  color: #fffcf6 !important;
+}
+#lingua-toggle {
+  width: 44px;
+  height: 44px;
+  border: 0 !important;
+  border-radius: 14px;
+  background: #0b1f33 !important;
+  color: #fffcf6 !important;
+  font-weight: 750;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.28);
+}
+.lingua-t {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
