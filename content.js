@@ -68,6 +68,21 @@
     return true;
   }
 
+  const ACTION = /^(follow|following|connect|message|pending|apply|like|comment|repost|send|reply|share|save|more|see more|show more|show all|see all)$/i;
+
+  function cardFromHeading(heading) {
+    const section = heading.closest("section");
+    if (section) return section;
+    let el = heading.parentElement;
+    while (el && el.parentElement && el.parentElement !== document.body) {
+      const parent = el.parentElement;
+      if (parent.tagName === "MAIN" || parent.classList?.contains("scaffold-layout__main")) break;
+      if (parent.querySelectorAll("h2").length > 1) break;
+      el = parent;
+    }
+    return el;
+  }
+
   function sectionCards() {
     const cards = [];
     const seen = new Set();
@@ -77,16 +92,25 @@
       seen.add(el);
       cards.push(el);
     };
+    const top = document.querySelector("main h1, .scaffold-layout__main h1");
+    if (top) add(cardFromHeading(top));
     for (const id of SECTION_IDS) {
       const anchor = document.getElementById(id);
       if (!anchor) continue;
-      add(anchor.closest("section") || anchor.parentElement);
+      add(anchor.closest("section") || cardFromHeading(anchor) || anchor.parentElement);
     }
     document.querySelectorAll("main section, .scaffold-layout__main section").forEach(add);
     document.querySelectorAll("main h2, .scaffold-layout__main h2").forEach((heading) => {
-      add(heading.closest("section") || heading.parentElement);
+      add(cardFromHeading(heading));
     });
     return cards;
+  }
+
+  function inChromeControl(el) {
+    const button = el.closest("button");
+    if (!button || button.closest("#lingua-dock")) return Boolean(button);
+    const label = (button.innerText || button.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim();
+    return ACTION.test(label);
   }
 
   function collect(scope) {
@@ -98,6 +122,7 @@
       "p",
       "span.break-words",
       "span[aria-hidden='true']",
+      "a",
       ".inline-show-more-text",
       "[data-view-name='profile-component-entity'] .t-bold",
       "[data-view-name='profile-component-entity'] .t-normal",
@@ -121,7 +146,8 @@
     const all = [...root.querySelectorAll(selector)].filter((el) => {
       if (!(el instanceof HTMLElement)) return false;
       if (el.dataset.lingua === "1") return false;
-      if (el.closest("#lingua-dock, nav, header.global-nav, button, input, textarea, [contenteditable='true'], .visually-hidden")) return false;
+      if (el.closest("#lingua-dock, nav, header.global-nav, input, textarea, [contenteditable='true'], .visually-hidden")) return false;
+      if (inChromeControl(el)) return false;
       if (el.querySelector("span[aria-hidden='true']")) return false;
       const raw = (originals.get(el) || textOf(el)).replace(/\s+/g, " ").trim();
       if (raw.length < 2 || raw.length > 1800) return false;
@@ -203,6 +229,8 @@
           }
         }
       }
+      const main = document.querySelector("main") || document.body;
+      done += await translateNodes(collect(main));
       window.scrollTo(0, start);
       setStatus(done ? "Whole page done. " + done + " lines changed." : "Nothing new to translate.");
     } finally {
