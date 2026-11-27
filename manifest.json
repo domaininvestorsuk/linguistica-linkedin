@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Linguistica",
-  "version": "2.6.0",
-  "description": "Reads messy LinkedIn sections in your language. No license key.",
+  "version": "2.7.0",
+  "description": "Keeps reading LinkedIn after the page redraws. No license key.",
   "permissions": ["storage"],
   "host_permissions": [
     "https://www.linkedin.com/*",
